@@ -1,0 +1,343 @@
+<title>Banco de tubos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Distribución: formulario a la izquierda y resultados a la derecha en pantallas anchas; una columna en el teléfono.
+   Aire frío en azul petróleo, calor en naranja. */
+:root {
+  --bg: #edf2f4; --surface: #ffffff; --ink: #13232b; --muted: #54696f; --line: #d2dde1;
+  --cool: #1d6d89; --cool-soft: #dcecf2; --heat: #c2481a; --bad: #b3261e; --warn-bg: #fdf0e2;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1619; --surface: #15222a; --ink: #e5eef1; --muted: #93a8b0; --line: #27383f;
+    --cool: #66bad8; --cool-soft: #1b3541; --heat: #f08e5c; --bad: #ff8f86; --warn-bg: #33261b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1619; --surface: #15222a; --ink: #e5eef1; --muted: #93a8b0; --line: #27383f;
+  --cool: #66bad8; --cool-soft: #1b3541; --heat: #f08e5c; --bad: #ff8f86; --warn-bg: #33261b;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: 1.45;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; }
+header h1 { font: 700 1.6rem/1.15 var(--font-display); margin: 0 0 6px; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 60ch; }
+.layout { display: grid; gap: 20px; }
+.layout > * { min-width: 0; }
+@media (min-width: 860px) { .layout { grid-template-columns: 380px minmax(0, 1fr); align-items: start; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+h2 { font: 700 0.78rem/1.2 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+
+/* Disposición */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.seg label { position: relative; display: block; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg .op { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; font-weight: 600; font-size: 0.92rem; color: var(--muted); }
+.seg svg { flex: none; width: 36px; height: 24px; }
+.seg input:checked + .op { border-color: var(--cool); background: var(--cool-soft); color: var(--ink); }
+.seg input:focus-visible + .op { outline: 2px solid var(--cool); outline-offset: 2px; }
+
+/* Datos de entrada */
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.field label { display: block; min-width: 0; }
+.sym { font: 700 0.98rem/1.2 var(--font-display); margin-right: 6px; }
+.desc { color: var(--muted); font-size: 0.86rem; }
+.box { position: relative; }
+.box input { width: 100%; box-sizing: border-box; font: 500 16px/1.2 var(--font-mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 8px; padding: 9px 36px 9px 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.box input:focus-visible { outline: 2px solid var(--cool); outline-offset: 1px; border-color: var(--cool); }
+.box .u { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 0.74rem; color: var(--muted); pointer-events: none; }
+.field.bad .box input { border-color: var(--bad); }
+.err { grid-column: 1 / -1; color: var(--bad); font-size: 0.84rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.btn { font: 600 1rem/1 var(--font-body); background: var(--cool); color: #fff; border: 0; border-radius: 10px; padding: 13px 22px; cursor: pointer; }
+:root[data-theme="dark"] .btn { color: #0d1619; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn { color: #0d1619; } }
+.btn:focus-visible, .link:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+.link { background: none; border: 0; color: var(--cool); font: 500 0.9rem var(--font-body); cursor: pointer; padding: 8px 2px; text-decoration: underline; }
+
+/* Resultados */
+.results { display: grid; gap: 20px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.kpi .k { font-size: 0.8rem; color: var(--muted); }
+.kpi .v { font: 700 1.9rem/1.1 var(--font-display); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi .v small { font: 500 0.9rem var(--font-body); color: var(--muted); margin-left: 3px; }
+.kpi.heat .v { color: var(--heat); }
+.kpi.cool .v { color: var(--cool); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 540px; font: 400 0.84rem var(--font-mono); font-variant-numeric: tabular-nums; }
+th { font: 600 0.74rem var(--font-body); color: var(--muted); text-align: right; padding: 6px 10px; border-bottom: 1.5px solid var(--line); white-space: nowrap; }
+td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+tr.last td { font-weight: 500; background: var(--cool-soft); }
+.note { color: var(--muted); font-size: 0.86rem; margin: 10px 0 0; }
+.ok { color: var(--cool); font-weight: 600; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 16px; margin: 0; }
+dl div { min-width: 0; }
+dt { color: var(--muted); font-size: 0.82rem; }
+dd { margin: 2px 0 0; font: 500 1.02rem var(--font-mono); font-variant-numeric: tabular-nums; }
+dd small { font: 400 0.76rem var(--font-body); color: var(--muted); }
+.warn { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; margin-top: 14px; }
+.fail { border-color: var(--bad); }
+.fail p { margin: 0; color: var(--bad); }
+footer { color: var(--muted); font-size: 0.82rem; max-width: 70ch; }
+</style>
+
+<main class="app">
+  <header>
+    <h1>Banco de tubos</h1>
+    <p>Aire en flujo cruzado sobre tubos calientes. Calcula la temperatura de salida, el calor transferido por metro de tubo y la caída de presión.</p>
+  </header>
+  <div class="layout">
+    <form class="panel" id="form" novalidate autocomplete="off">
+      <h2>Datos</h2>
+      <div class="seg" role="radiogroup" aria-label="Disposición de los tubos">
+        <label><input type="radio" name="arreglo" value="alineado" id="arr-alineado">
+          <span class="op"><svg viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="7" r="3.4"/><circle cx="18" cy="7" r="3.4"/><circle cx="28" cy="7" r="3.4"/><circle cx="8" cy="18" r="3.4"/><circle cx="18" cy="18" r="3.4"/><circle cx="28" cy="18" r="3.4"/></svg>Alineados</span></label>
+        <label><input type="radio" name="arreglo" value="escalonado" id="arr-escalonado" checked>
+          <span class="op"><svg viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="7" r="3.4"/><circle cx="18" cy="7" r="3.4"/><circle cx="28" cy="7" r="3.4"/><circle cx="13" cy="18" r="3.4"/><circle cx="23" cy="18" r="3.4"/></svg>Escalonados</span></label>
+      </div>
+      <div id="campos"></div>
+      <div class="actions">
+        <button class="btn" type="submit">Calcular</button>
+        <button class="link" type="button" id="ejemplo">Usar el ejemplo de clase</button>
+      </div>
+    </form>
+    <div class="results" id="salida" aria-live="polite"></div>
+  </div>
+  <footer>Propiedades del aire de la tabla A-15, correlaciones de las tablas 7-2 y 7-3, y f y χ leídos de la figura 7-27 (digitalizada, por eso son aproximados). Todo por 1 m de longitud de tubo.</footer>
+</main>
+
+<script>
+const DATA = {"A15":[[-50,1.582,999,0.01979,1.474e-05,0.744],[-40,1.514,1002,0.02057,1.527e-05,0.7436],[-30,1.451,1004,0.02134,1.579e-05,0.7425],[-20,1.394,1005,0.02211,1.63e-05,0.7408],[-10,1.341,1006,0.02288,1.68e-05,0.7387],[0,1.292,1006,0.02364,1.729e-05,0.7362],[5,1.269,1006,0.02401,1.754e-05,0.735],[10,1.246,1006,0.02439,1.778e-05,0.7336],[15,1.225,1007,0.02476,1.802e-05,0.7323],[20,1.204,1007,0.02514,1.825e-05,0.7309],[25,1.184,1007,0.02551,1.849e-05,0.7296],[30,1.164,1007,0.02588,1.872e-05,0.7282],[35,1.145,1007,0.02625,1.895e-05,0.7268],[40,1.127,1007,0.02662,1.918e-05,0.7255],[45,1.109,1007,0.02699,1.941e-05,0.7241],[50,1.092,1007,0.02735,1.963e-05,0.7228],[60,1.059,1007,0.02808,2.008e-05,0.7202],[70,1.028,1007,0.02881,2.052e-05,0.7177],[80,0.9994,1008,0.02953,2.096e-05,0.7154],[90,0.9718,1008,0.03024,2.139e-05,0.7132],[100,0.9458,1009,0.03095,2.181e-05,0.7111],[120,0.8977,1011,0.03235,2.264e-05,0.7073],[140,0.8542,1013,0.03374,2.345e-05,0.7041],[160,0.8148,1016,0.03511,2.42e-05,0.7014],[180,0.7788,1019,0.03646,2.504e-05,0.6992],[200,0.7459,1023,0.03779,2.577e-05,0.6974]],"NU":{"alineado":[[100.0,0.9,0.4,0.36,0],[1000.0,0.52,0.5,0.36,0],[200000.0,0.27,0.63,0.36,0],[2000000.0,0.033,0.8,0.4,0]],"escalonado":[[500.0,1.04,0.4,0.36,0],[1000.0,0.71,0.5,0.36,0],[200000.0,0.35,0.6,0.36,0.2],[2000000.0,0.031,0.8,0.36,0.2]]},"NL":[1,2,3,4,5,7,10,13,16],"F":{"alineado":[0.7,0.8,0.86,0.9,0.93,0.96,0.98,0.99,1.0],"escalonado":[0.64,0.76,0.84,0.89,0.93,0.96,0.98,0.99,1.0]},"CURVAS_F":{"alineado":[[1.25,[[4.08,56.9],[8.83,24.3],[16.9,12.4],[35.2,6.02],[70.1,3.22],[114,2.16],[279,1.12],[474,0.795],[945,0.544],[1310,0.483],[1600,0.467],[2410,0.487],[3610,0.53],[5880,0.528],[9580,0.483],[33800,0.351],[59700,0.321],[110000,0.303],[1600000.0,0.303]]],[1.5,[[2.72,30.8],[6.38,13.4],[19.1,4.91],[38.1,2.72],[82.5,1.48],[152,0.972],[356,0.576],[514,0.469],[945,0.351],[1110,0.331],[1360,0.323],[1670,0.337],[2510,0.387],[4080,0.407],[9580,0.375],[35200,0.296],[89600,0.27],[179000,0.261],[1030000.0,0.261],[1600000.0,0.27]]],[2.0,[[5.21,6],[13.3,2.8],[22.5,1.88],[44.9,1.15],[79.2,0.792],[140,0.566],[228,0.443],[455,0.33],[741,0.279],[1070,0.264],[31100,0.264],[43100,0.255],[55000,0.241],[73100,0.217],[101000,0.21],[1600000.0,0.21]]],[2.5,[[630,0.219],[803,0.21],[1070,0.208],[11300,0.208],[15600,0.203],[28700,0.184],[41400,0.179],[1600000.0,0.179]]],[3.0,[[1070,0.171],[12700,0.171],[19900,0.168],[62100,0.155],[179000,0.137]]]],"escalonado":[[1.25,[[3.34,72.4],[5.32,44],[12.9,18],[27.6,8.86],[59,4.64],[111,2.87],[209,1.91],[333,1.48],[530,1.19],[957,0.95],[1880,0.77],[6400,0.579],[30500,0.368],[57500,0.317],[123000,0.286],[1760000.0,0.254]]],[1.5,[[1.77,49.1],[3.49,25.4],[7.78,12.1],[17.3,6.11],[32.7,3.71],[59,2.43],[116,1.62],[319,1.01],[712,0.748],[1660,0.584],[4200,0.487],[9760,0.444],[14900,0.409],[21800,0.368],[41000,0.287],[62600,0.256],[95400,0.235],[196000,0.219],[298000,0.214],[1760000.0,0.22]]],[2.0,[[6.85,6.92],[10.9,4.58],[18.9,2.99],[31.3,2.13],[54.2,1.57],[102,1.19],[248,0.919],[655,0.661],[1230,0.565],[7580,0.399],[13700,0.35],[65300,0.219],[118000,0.188],[204000,0.169],[298000,0.164],[418000,0.165],[894000,0.186],[1760000.0,0.195]]],[2.5,[[102,0.897],[143,0.739],[209,0.616],[319,0.526],[508,0.463],[712,0.437],[7260,0.333],[12100,0.307],[33200,0.244],[113000,0.168],[286000,0.139],[455000,0.134],[1760000.0,0.132]]],[3.5,[[1090,0.302],[13100,0.235],[24700,0.206],[41000,0.173]]]]},"CHI_AL":[[1000.0,-0.731],[10000.0,-0.651],[100000.0,-0.537],[1000000.0,-0.388]],"CHI_ES":[[100.0,[[0.4,1.0],[1.25,1.0],[1.33,1.05],[1.5,1.135],[2.0,1.31],[3.0,1.56],[3.4,1.69]]],[1000.0,[[0.4,1.07],[0.6,1.033],[0.8,1.011],[1.25,1.0],[1.45,1.04],[1.7,1.1],[2.0,1.153],[3.0,1.284],[4.0,1.378]]],[10000.0,[[0.45,1.202],[0.6,1.108],[0.8,1.041],[1.0,1.009],[1.25,1.003],[1.5,1.011],[2.0,1.035],[3.0,1.099],[4.0,1.167]]],[100000.0,[[0.4,1.48],[0.5,1.4],[0.7,1.253],[1.0,1.098],[1.25,1.002],[1.5,0.953],[2.0,0.927],[4.0,0.927]]]],"TOL":0.01,"MAX_ITER":50};
+// ---- Cálculo (traducción directa de banco_tubos.py) ----
+function bisectRight(xs, x) {
+  let lo = 0, hi = xs.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (x < xs[m]) hi = m; else lo = m + 1; }
+  return lo;
+}
+function interpolar(x, xs, ys) {
+  if (!(xs[0] <= x && x <= xs[xs.length - 1]))
+    throw new Error(`${x.toFixed(1)} está fuera del rango de la tabla (${xs[0]} a ${xs[xs.length - 1]}).`);
+  const i = Math.min(bisectRight(xs, x) - 1, xs.length - 2);
+  return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / (xs[i + 1] - xs[i]);
+}
+const T_COL = DATA.A15.map(r => r[0]);
+const COL = [1, 2, 3, 4, 5].map(i => DATA.A15.map(r => r[i]));
+function propiedades(T) {
+  const [rho, cp, k, mu, Pr] = COL.map(c => interpolar(T, T_COL, c));
+  return { rho, cp, k, mu, Pr };
+}
+const acotar = (x, a, b) => Math.min(Math.max(x, a), b);
+function interpLog(x, pts, logY = false) {
+  x = acotar(x, pts[0][0], pts[pts.length - 1][0]);
+  const ys = pts.map(p => (logY ? Math.log10(p[1]) : p[1]));
+  const y = interpolar(Math.log10(x), pts.map(p => Math.log10(p[0])), ys);
+  return logY ? Math.pow(10, y) : y;
+}
+function entreCurvas(valor, curvas, logY) {
+  const cs = [...curvas].sort((a, b) => a[0] - b[0]);
+  if (cs.length === 1) return [cs[0][1], valor === cs[0][0]];
+  const ps = cs.map(c => c[0]), y = cs.map(c => c[1]);
+  const dentro = ps[0] <= valor && valor <= ps[ps.length - 1];
+  if (!dentro && logY) {
+    const bajo = valor < ps[0];
+    const [i1, i2] = bajo ? [0, 1] : [cs.length - 2, cs.length - 1];
+    const pend = Math.log(y[i2] / y[i1]) / Math.log(ps[i2] / ps[i1]);
+    const ref = bajo ? i1 : i2;
+    return [y[ref] * Math.pow(valor / ps[ref], pend), false];
+  }
+  return [interpLog(valor, cs, logY), dentro];
+}
+function factorFriccion(arreglo, Re, P) {
+  const curvas = DATA.CURVAS_F[arreglo]
+    .filter(([, pts]) => pts[0][0] <= Re && Re <= pts[pts.length - 1][0])
+    .map(([p, pts]) => [p, interpLog(Re, pts, true)]);
+  if (!curvas.length) throw new Error(`Re = ${Re.toFixed(0)} está fuera de la figura 7-27.`);
+  return entreCurvas(P, curvas, true);
+}
+function factorCorreccion(arreglo, Re, PT, PL) {
+  if (arreglo === 'alineado') {
+    const x = acotar((PT - 1) / (PL - 1), 0.07, 6);
+    return Math.pow(x, interpLog(Re, DATA.CHI_AL));
+  }
+  const curvas = DATA.CHI_ES.map(([r, pts]) => [r, interpLog(PT / PL, pts)]);
+  return entreCurvas(Re, curvas, false)[0];
+}
+function velocidadMaxima(arreglo, V, D, ST, SL) {
+  if (arreglo === 'escalonado') {
+    const SD = Math.hypot(SL, ST / 2);
+    if (SD < (ST + D) / 2) return ST * V / (2 * (SD - D));
+  }
+  return ST * V / (ST - D);
+}
+function nusselt(arreglo, Re, Pr, Prs, ST, SL) {
+  for (const [reMax, C, m, n, e] of DATA.NU[arreglo])
+    if (Re <= reMax) return C * Math.pow(ST / SL, e) * Math.pow(Re, m) * Math.pow(Pr, n) * Math.pow(Pr / Prs, 0.25);
+  throw new Error(`Re = ${Re.toFixed(0)} está fuera del rango de la tabla 7-2 (hasta 2×10^6).`);
+}
+// Entradas en unidades SI: °C, m/s y m.
+function calcular({ arreglo, Ti, V, Ts, D, ST, SL, filas, porFila, Te }) {
+  const rhoI = propiedades(Ti).rho;
+  const Vmax = velocidadMaxima(arreglo, V, D, ST, SL);
+  const As = Math.PI * D * filas * porFila;     // por 1 m de longitud
+  const m = rhoI * V * porFila * ST;            // kg/s por 1 m de longitud
+  const F = interpolar(Math.min(filas, 16), DATA.NL, DATA.F[arreglo]);
+  const Prs = propiedades(Ts).Pr;
+  const pasos = [];
+  let Re, Nu, h, TeCalc, rho;
+  for (let it = 1; ; it++) {
+    if (it > DATA.MAX_ITER) throw new Error('No convergió en el número máximo de iteraciones.');
+    const Tm = (Ti + Te) / 2;
+    const p = propiedades(Tm);
+    rho = p.rho;
+    Re = p.rho * Vmax * D / p.mu;
+    Nu = F * nusselt(arreglo, Re, p.Pr, Prs, ST, SL);
+    h = Nu * p.k / D;
+    TeCalc = Ts - (Ts - Ti) * Math.exp(-As * h / (m * p.cp));
+    pasos.push({ it, Te, Tm, Re, Nu, h, TeCalc });
+    if (Math.abs(TeCalc - Te) < DATA.TOL) break;
+    Te = TeCalc;
+  }
+  const dTln = ((Ts - Ti) - (Ts - TeCalc)) / Math.log((Ts - Ti) / (Ts - TeCalc));
+  const pDin = rho * Vmax * Vmax / 2;
+  const P = arreglo === 'alineado' ? SL / D : ST / D;
+  const [f, dentro] = factorFriccion(arreglo, Re, P);
+  const chi = factorCorreccion(arreglo, Re, ST / D, SL / D);
+  return { pasos, Te: TeCalc, Re, Nu, h, As, m, Vmax, F, Q: h * As * dTln, dTln,
+           f, chi, dentro, dP: filas * f * chi * pDin };
+}
+
+
+const CAMPOS = [
+  { id: 'Ti', sym: 'Ti', desc: 'Temperatura inicial del aire', unit: '°C', def: 15 },
+  { id: 'V', sym: 'V', desc: 'Velocidad de entrada del aire', unit: 'm/s', def: 3.8 },
+  { id: 'Ts', sym: 'Ts', desc: 'Temperatura de la superficie de los tubos', unit: '°C', def: 90 },
+  { id: 'D', sym: 'D', desc: 'Diámetro exterior de los tubos', unit: 'cm', def: 2.1 },
+  { id: 'ST', sym: 'ST', desc: 'Paso transversal', unit: 'cm', def: 6 },
+  { id: 'SL', sym: 'SL', desc: 'Paso longitudinal', unit: 'cm', def: 6 },
+  { id: 'filas', sym: 'Filas', desc: 'Número de filas en la dirección del flujo', unit: '', def: 8 },
+  { id: 'porFila', sym: 'Tubos por fila', desc: 'Número de tubos en cada fila', unit: '', def: 8 },
+  { id: 'Te', sym: 'Te', desc: 'Temperatura de salida del aire propuesta', unit: '°C', def: 25 },
+];
+const $ = id => document.getElementById(id);
+const form = $('form'), salida = $('salida');
+
+$('campos').innerHTML = CAMPOS.map(c => `
+  <div class="field" id="f-${c.id}">
+    <label for="${c.id}"><span class="sym">${c.sym}</span><span class="desc">${c.desc}</span></label>
+    <div class="box"><input id="${c.id}" type="number" inputmode="decimal" step="any" value="${c.def}">${c.unit ? `<span class="u">${c.unit}</span>` : ''}</div>
+    <div class="err" id="e-${c.id}" hidden></div>
+  </div>`).join('');
+
+function validar(raw) {
+  const err = {}, v = {};
+  const num = id => (raw[id] === '' ? NaN : Number(raw[id]));
+  const poner = (id, msg) => { if (!err[id]) err[id] = msg; };
+  for (const c of CAMPOS) {
+    v[c.id] = num(c.id);
+    if (!Number.isFinite(v[c.id])) poner(c.id, 'Escribe un número.');
+  }
+  if (!err.Ti && !(v.Ti >= -50 && v.Ti <= 200)) poner('Ti', 'Debe estar entre -50 y 200 °C.');
+  if (!err.V && !(v.V > 0)) poner('V', 'Debe ser mayor que 0.');
+  if (!err.Ts && !err.Ti && !(v.Ts > v.Ti && v.Ts <= 200)) poner('Ts', 'Debe ser mayor que Ti y de máximo 200 °C.');
+  if (!err.D && !(v.D > 0)) poner('D', 'Debe ser mayor que 0.');
+  if (!err.ST && !err.D && !(v.ST > v.D)) poner('ST', 'Debe ser mayor que D.');
+  if (!err.SL && !err.D && !(v.SL > v.D)) poner('SL', 'Debe ser mayor que D.');
+  for (const id of ['filas', 'porFila'])
+    if (!err[id] && !(Number.isInteger(v[id]) && v[id] >= 1)) poner(id, 'Escribe un número entero de 1 en adelante.');
+  if (!err.Te && !err.Ti && !err.Ts && !(v.Te > v.Ti && v.Te < v.Ts)) poner('Te', 'Debe estar entre Ti y Ts.');
+  return { err, v };
+}
+
+const n = (x, d) => x.toFixed(d);
+function tarjeta(clase, nombre, valor, unidad) {
+  return `<div class="kpi ${clase}"><div class="k">${nombre}</div><div class="v">${valor}<small>${unidad}</small></div></div>`;
+}
+function dato(nombre, valor, unidad) {
+  return `<div><dt>${nombre}</dt><dd>${valor} <small>${unidad}</small></dd></div>`;
+}
+
+function mostrar(r, totalTubos) {
+  const filasTabla = r.pasos.map((p, i) => `<tr${i === r.pasos.length - 1 ? ' class="last"' : ''}>
+    <td>${p.it}</td><td>${n(p.Te, 3)}</td><td>${n(p.Tm, 3)}</td><td>${n(p.Re, 1)}</td><td>${n(p.Nu, 3)}</td><td>${n(p.h, 3)}</td><td>${n(p.TeCalc, 3)}</td></tr>`).join('');
+  salida.innerHTML = `
+    <div class="kpis">
+      ${tarjeta('heat', 'Temperatura de salida (Te)', n(r.Te, 2), '°C')}
+      ${tarjeta('heat', 'Calor por metro de tubo (Q)', n(r.Q / 1000, 2), 'kW/m')}
+      ${tarjeta('cool', 'Caída de presión (ΔP)', n(r.dP, 2), 'Pa')}
+    </div>
+    <section class="panel">
+      <h2>Iteraciones de Te</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Iter.</th><th>Te prop. (°C)</th><th>Tm (°C)</th><th>Re</th><th>Nu</th><th>h (W/m²·K)</th><th>Te calc. (°C)</th></tr></thead>
+        <tbody>${filasTabla}</tbody>
+      </table></div>
+      <p class="note"><span class="ok">Converge en ${r.pasos.length} ${r.pasos.length === 1 ? 'vuelta' : 'vueltas'}:</span> la Te propuesta y la calculada difieren menos de ${DATA.TOL} °C.</p>
+    </section>
+    <section class="panel">
+      <h2>Resultados intermedios</h2>
+      <dl>
+        ${dato('Velocidad máxima (Vmax)', n(r.Vmax, 3), 'm/s')}
+        ${dato('Factor F (tabla 7-3)', n(r.F, 4), '')}
+        ${dato('Área de tubos (As)', n(r.As, 4), 'm²/m')}
+        ${dato('Flujo de masa (ṁ)', n(r.m, 4), 'kg/s por m')}
+        ${dato('Coef. de convección (h)', n(r.h, 2), 'W/m²·K')}
+        ${dato('Número de Nusselt (Nu)', n(r.Nu, 3), '')}
+        ${dato('Reynolds máximo (Re)', n(r.Re, 0), '')}
+        ${dato('ΔT logarítmica', n(r.dTln, 2), '°C')}
+        ${dato('Factor de fricción (f)', n(r.f, 3), 'fig. 7-27')}
+        ${dato('Factor de corrección (χ)', n(r.chi, 3), 'fig. 7-27')}
+        ${dato('Tubos en total', totalTubos, '')}
+      </dl>
+      ${r.dentro ? '' : '<div class="warn">Aviso: la relación de pasos queda fuera de las curvas de la figura 7-27, así que f se extrapoló y puede ser menos preciso.</div>'}
+    </section>`;
+}
+
+function calcularYMostrar() {
+  const raw = { arreglo: form.querySelector('input[name="arreglo"]:checked').value };
+  for (const c of CAMPOS) raw[c.id] = $(c.id).value.trim();
+  const { err, v } = validar(raw);
+  for (const c of CAMPOS) {
+    const e = $('e-' + c.id);
+    e.hidden = !err[c.id];
+    e.textContent = err[c.id] || '';
+    $('f-' + c.id).classList.toggle('bad', !!err[c.id]);
+  }
+  if (Object.keys(err).length) {
+    salida.innerHTML = '<section class="panel fail"><p>Revisa los datos marcados en rojo para ver los resultados.</p></section>';
+    return;
+  }
+  try {
+    const r = calcular({ arreglo: raw.arreglo, Ti: v.Ti, V: v.V, Ts: v.Ts, D: v.D / 100, ST: v.ST / 100,
+                         SL: v.SL / 100, filas: v.filas, porFila: v.porFila, Te: v.Te });
+    mostrar(r, v.filas * v.porFila);
+  } catch (e) {
+    salida.innerHTML = `<section class="panel fail"><p>No se pudo calcular: ${e.message}</p></section>`;
+  }
+}
+
+form.addEventListener('input', calcularYMostrar);
+form.addEventListener('submit', ev => {
+  ev.preventDefault();
+  calcularYMostrar();
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  salida.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+});
+$('ejemplo').addEventListener('click', () => {
+  $('arr-escalonado').checked = true;
+  for (const c of CAMPOS) $(c.id).value = c.def;
+  calcularYMostrar();
+});
+calcularYMostrar();
+</script>
